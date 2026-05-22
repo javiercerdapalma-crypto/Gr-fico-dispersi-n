@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dispersión Campus A Distancia</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', Calibri, sans-serif;
+    background: #fff;
+    color: #222;
+    padding: 24px 32px;
+  }
+  h2 { font-size: 14px; font-weight: 600; margin-bottom: 18px; color: #111; line-height: 1.5; }
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 18px;
+    margin-bottom: 10px; font-size: 12px; align-items: center;
+  }
+  .legend-item { display: flex; align-items: center; gap: 6px; }
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .chart-section { margin-bottom: 48px; }
+  .chart-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; color: #111; }
+  .chart-subtitle { font-size: 11px; color: #555; margin-bottom: 12px; }
+  .chart-container {
+    position: relative;
+    width: 100%;
+    height: 420px;
+  }
+  canvas { display: block; }
+  .tooltip {
+    position: fixed;
+    background: rgba(30,30,30,0.92);
+    color: #fff;
+    padding: 8px 12px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    pointer-events: none;
+    display: none;
+    z-index: 999;
+    max-width: 260px;
+    line-height: 1.5;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+  }
+  .tooltip strong { display: block; margin-bottom: 2px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<div class="legend">
+  <span style="font-size:12px;font-weight:600;margin-right:4px;">Sede:</span>
+  <div class="legend-item"><span class="legend-dot" style="background:#4B9CD3"></span> Campus A Distancia</div>
+</div>
+
+<div class="chart-section">
+  <div class="chart-title">Dispersión Pregunta 1</div>
+  <div class="chart-subtitle">Promedio NPS: 79,7% &nbsp;·&nbsp; Promedio respuestas: 82</div>
+  <div class="chart-subtitle" style="font-style:italic;color:#666;font-size:10.5px;">"Considero que mis datos personales e información académica se encuentran resguardados adecuadamente por IPCHILE"</div>
+  <div class="chart-container">
+    <canvas id="chart1"></canvas>
+  </div>
+</div>
+
+<div class="chart-section">
+  <div class="chart-title">Dispersión Pregunta 2</div>
+  <div class="chart-subtitle">Promedio NPS: 73,4% &nbsp;·&nbsp; Promedio respuestas: 82</div>
+  <div class="chart-subtitle" style="font-style:italic;color:#666;font-size:10.5px;">"En general, me encuentro satisfecho/a con las plataformas tecnológicas que utilizo para realizar mis actividades académicas"</div>
+  <div class="chart-container">
+    <canvas id="chart2"></canvas>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+const DATA = {
+  hoja1: {
+    avgNPS: 79.7,
+    avgTotal: 82,
+    points: [
+      {carrera:"AUDITORIA", nps:82.35, total:68},
+      {carrera:"CONTABILIDAD GENERAL", nps:82.35, total:34},
+      {carrera:"ING. EN ADMINISTRACION PUBLICA", nps:84.92, total:126},
+      {carrera:"ING. EN GESTION E INNOVACION DIGITAL DE NEGOCIOS", nps:100.00, total:4},
+      {carrera:"INGENIERIA EN ADM DE EMPRESAS", nps:82.22, total:90},
+      {carrera:"INGENIERIA EN CONTROL DE GESTION", nps:90.91, total:44},
+      {carrera:"INGENIERIA EN GESTION DE RECURSOS HUMANOS", nps:89.04, total:73},
+      {carrera:"INGENIERIA EN GESTION LOGISTICA", nps:84.48, total:58},
+      {carrera:"INGENIERIA EN MARKETING DIGITAL", nps:77.27, total:22},
+      {carrera:"INGENIERIA EN NEGOCIOS INTERNACIONALES", nps:100.00, total:3},
+      {carrera:"TECNICO EN ADMINISTRACION DE EMPRESAS", nps:82.76, total:87},
+      {carrera:"TECNICO EN ADMINISTRACION PUBLICA", nps:75.00, total:24},
+      {carrera:"TECNICO EN COMERCIO EXTERIOR", nps:76.92, total:26},
+      {carrera:"TECNICO EN CONTROL DE GESTION", nps:72.22, total:18},
+      {carrera:"TECNICO EN DISEÑO Y CONTENIDO PARA PLATAFORMAS DIGITALES", nps:66.67, total:12},
+      {carrera:"TECNICO EN LOGISTICA", nps:80.00, total:50},
+      {carrera:"TECNICO EN MARKETING DIGITAL", nps:70.59, total:17},
+      {carrera:"TECNICO EN RECURSOS HUMANOS", nps:88.46, total:52},
+      {carrera:"ASISTENTE EN EDUCACION DE PARVULOS", nps:94.34, total:53},
+      {carrera:"ASISTENTE JURIDICO", nps:33.33, total:3},
+      {carrera:"TECNICO JURIDICO", nps:75.68, total:37},
+      {carrera:"TNS EDUCACION DIFERENCIAL", nps:87.10, total:62},
+      {carrera:"TNS TRABAJO SOCIAL", nps:89.36, total:47},
+      {carrera:"TRABAJO SOCIAL", nps:87.00, total:200},
+      {carrera:"ANALISTA PROGRAMADOR COMPUTACIONAL", nps:72.58, total:62},
+      {carrera:"CONSTRUCCION CIVIL", nps:91.14, total:79},
+      {carrera:"INGENIERIA EN INFORMATICA", nps:67.26, total:113},
+      {carrera:"INGENIERIA EN REDES Y COMUNICACIONES", nps:77.18, total:149},
+      {carrera:"INGENIERIA EN ELECTRICIDAD Y ELECTRONICA", nps:85.41, total:850},
+      {carrera:"INGENIERIA EN MECANICA AUTOMOTRIZ Y AUTOTRONICA", nps:74.19, total:124},
+      {carrera:"INGENIERIA EN MINAS MENCION METALURGIA EXTRACTIVA", nps:87.00, total:100},
+      {carrera:"INGENIERIA EN PREVENCION DE RIESGOS", nps:84.47, total:103},
+      {carrera:"INGENIERIA EN SONIDO", nps:62.86, total:35},
+      {carrera:"INGENIERIA INDUSTRIAL (PLAN ESPECIAL DE CONTINUIDAD)", nps:86.98, total:169},
+      {carrera:"TEC PREVENCION DE RIESGOS", nps:86.36, total:44},
+      {carrera:"TECNICO EN CIBERSEGURIDAD", nps:40.91, total:22},
+      {carrera:"TECNICO EN CONECTIVIDAD Y REDES", nps:74.07, total:27},
+      {carrera:"TNS EN GESTION AMBIENTAL Y SUSTENTABILIDAD", nps:84.62, total:26},
+    ]
+  },
+  hoja2: {
+    avgNPS: 73.4,
+    avgTotal: 82,
+    points: [
+      {carrera:"AUDITORIA", nps:88.24, total:68},
+      {carrera:"CONTABILIDAD GENERAL", nps:52.94, total:34},
+      {carrera:"ING. EN ADMINISTRACION PUBLICA", nps:81.75, total:126},
+      {carrera:"ING. EN GESTION E INNOVACION DIGITAL DE NEGOCIOS", nps:100.00, total:4},
+      {carrera:"INGENIERIA EN ADM DE EMPRESAS", nps:83.33, total:90},
+      {carrera:"INGENIERIA EN CONTROL DE GESTION", nps:97.73, total:44},
+      {carrera:"INGENIERIA EN GESTION DE RECURSOS HUMANOS", nps:75.34, total:73},
+      {carrera:"INGENIERIA EN GESTION LOGISTICA", nps:79.31, total:58},
+      {carrera:"INGENIERIA EN MARKETING DIGITAL", nps:68.18, total:22},
+      {carrera:"INGENIERIA EN NEGOCIOS INTERNACIONALES", nps:66.67, total:3},
+      {carrera:"TECNICO EN ADMINISTRACION DE EMPRESAS", nps:79.31, total:87},
+      {carrera:"TECNICO EN ADMINISTRACION PUBLICA", nps:75.00, total:24},
+      {carrera:"TECNICO EN COMERCIO EXTERIOR", nps:61.54, total:26},
+      {carrera:"TECNICO EN CONTROL DE GESTION", nps:55.56, total:18},
+      {carrera:"TECNICO EN DISEÑO Y CONTENIDO PARA PLATAFORMAS DIGITALES", nps:58.33, total:12},
+      {carrera:"TECNICO EN LOGISTICA", nps:70.00, total:50},
+      {carrera:"TECNICO EN MARKETING DIGITAL", nps:47.06, total:17},
+      {carrera:"TECNICO EN RECURSOS HUMANOS", nps:86.54, total:52},
+      {carrera:"ASISTENTE EN EDUCACION DE PARVULOS", nps:90.57, total:53},
+      {carrera:"ASISTENTE JURIDICO", nps:66.67, total:3},
+      {carrera:"TECNICO JURIDICO", nps:59.46, total:37},
+      {carrera:"TNS EDUCACION DIFERENCIAL", nps:72.58, total:62},
+      {carrera:"TNS TRABAJO SOCIAL", nps:82.98, total:47},
+      {carrera:"TRABAJO SOCIAL", nps:73.50, total:200},
+      {carrera:"ANALISTA PROGRAMADOR COMPUTACIONAL", nps:64.52, total:62},
+      {carrera:"CONSTRUCCION CIVIL", nps:91.14, total:79},
+      {carrera:"INGENIERIA EN INFORMATICA", nps:62.83, total:113},
+      {carrera:"INGENIERIA EN REDES Y COMUNICACIONES", nps:78.52, total:149},
+      {carrera:"INGENIERIA EN ELECTRICIDAD Y ELECTRONICA", nps:84.47, total:850},
+      {carrera:"INGENIERIA EN MECANICA AUTOMOTRIZ Y AUTOTRONICA", nps:86.29, total:124},
+      {carrera:"INGENIERIA EN MINAS MENCION METALURGIA EXTRACTIVA", nps:80.00, total:100},
+      {carrera:"INGENIERIA EN PREVENCION DE RIESGOS", nps:80.58, total:103},
+      {carrera:"INGENIERIA EN SONIDO", nps:40.00, total:35},
+      {carrera:"INGENIERIA INDUSTRIAL (PLAN ESPECIAL DE CONTINUIDAD)", nps:81.66, total:169},
+      {carrera:"TEC PREVENCION DE RIESGOS", nps:77.27, total:44},
+      {carrera:"TECNICO EN CIBERSEGURIDAD", nps:45.45, total:22},
+      {carrera:"TECNICO EN CONECTIVIDAD Y REDES", nps:59.26, total:27},
+      {carrera:"TNS EN GESTION AMBIENTAL Y SUSTENTABILIDAD", nps:84.62, total:26},
+    ]
+  }
+};
+
+const COLOR = '#4B9CD3';
+const tooltip = document.getElementById('tooltip');
+
+function drawChart(canvasId, dataset) {
+  const canvas = document.getElementById(canvasId);
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = 420 * dpr;
+  canvas.style.width = rect.width + 'px';
+  canvas.style.height = '420px';
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+
+  const W = rect.width;
+  const H = 420;
+  const pad = { top: 20, right: 30, bottom: 50, left: 58 };
+  const plotW = W - pad.left - pad.right;
+  const plotH = H - pad.top - pad.bottom;
+
+  const allX = dataset.points.map(p => p.total);
+  const xMin = 0;
+  const xMax = Math.ceil((Math.max(...allX) + 50) / 100) * 100;
+  const yMin = -10;
+  const yMax = 110;
+
+  function toPixel(x, y) {
+    return [
+      pad.left + (x - xMin) / (xMax - xMin) * plotW,
+      pad.top + (1 - (y - yMin) / (yMax - yMin)) * plotH
+    ];
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = '#e0e0e0';
+  ctx.lineWidth = 1;
+  const yTicks = [-10, 0, 20, 40, 60, 80, 100, 110];
+  const xStep = xMax <= 300 ? 50 : xMax <= 600 ? 100 : 100;
+  for (let x = 0; x <= xMax; x += xStep) {
+    const [px] = toPixel(x, 0);
+    ctx.beginPath(); ctx.moveTo(px, pad.top); ctx.lineTo(px, pad.top + plotH); ctx.stroke();
+  }
+  for (const y of yTicks) {
+    const [, py] = toPixel(0, y);
+    ctx.beginPath(); ctx.moveTo(pad.left, py); ctx.lineTo(pad.left + plotW, py); ctx.stroke();
+  }
+
+  // Average lines (dashed)
+  ctx.save();
+  ctx.setLineDash([5, 4]);
+  ctx.strokeStyle = '#999';
+  ctx.lineWidth = 1.5;
+  const [avgXpx] = toPixel(dataset.avgTotal, 0);
+  ctx.beginPath(); ctx.moveTo(avgXpx, pad.top); ctx.lineTo(avgXpx, pad.top + plotH); ctx.stroke();
+  const [, avgYpx] = toPixel(0, dataset.avgNPS);
+  ctx.beginPath(); ctx.moveTo(pad.left, avgYpx); ctx.lineTo(pad.left + plotW, avgYpx); ctx.stroke();
+  ctx.restore();
+
+  // Axes
+  ctx.strokeStyle = '#888';
+  ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.left, pad.top); ctx.lineTo(pad.left, pad.top + plotH); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.left, pad.top + plotH); ctx.lineTo(pad.left + plotW, pad.top + plotH); ctx.stroke();
+
+  // Y axis labels
+  ctx.fillStyle = '#555';
+  ctx.font = '11px Segoe UI, Calibri, sans-serif';
+  ctx.textAlign = 'right';
+  for (const y of yTicks) {
+    const [, py] = toPixel(0, y);
+    ctx.fillText(y + '%', pad.left - 6, py + 4);
+  }
+
+  // X axis labels
+  ctx.textAlign = 'center';
+  for (let x = 0; x <= xMax; x += xStep) {
+    const [px] = toPixel(x, 0);
+    ctx.fillText(x, px, pad.top + plotH + 16);
+  }
+
+  // Axis titles
+  ctx.fillStyle = '#444';
+  ctx.font = '12px Segoe UI, Calibri, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('Cantidad de respuestas', pad.left + plotW / 2, H - 6);
+  ctx.save();
+  ctx.translate(14, pad.top + plotH / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.fillText('NPS (%)', 0, 0);
+  ctx.restore();
+
+  // Points
+  const pointData = [];
+  for (const p of dataset.points) {
+    const [px, py] = toPixel(p.total, p.nps);
+    ctx.beginPath();
+    ctx.arc(px, py, 7, 0, 2 * Math.PI);
+    ctx.fillStyle = COLOR;
+    ctx.globalAlpha = 0.85;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    pointData.push({ px, py, p });
+  }
+
+  // Store for hover
+  canvas._pointData = pointData;
+  canvas._toPixel = toPixel;
+  canvas._dataset = dataset;
+  canvas._dpr = dpr;
+}
+
+function setupHover(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const my = e.clientY - rect.top;
+    let found = null;
+    for (const item of canvas._pointData) {
+      const dx = item.px - mx;
+      const dy = item.py - my;
+      if (Math.sqrt(dx*dx + dy*dy) < 10) { found = item; break; }
+    }
+    if (found) {
+      canvas.style.cursor = 'pointer';
+      tooltip.style.display = 'block';
+      tooltip.innerHTML = `<strong>${found.p.carrera}</strong>NPS: ${found.p.nps.toFixed(1)}%<br>Total respuestas: ${found.p.total}`;
+      tooltip.style.left = (e.clientX + 14) + 'px';
+      tooltip.style.top = (e.clientY - 10) + 'px';
+    } else {
+      canvas.style.cursor = 'default';
+      tooltip.style.display = 'none';
+    }
+  });
+  canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+}
+
+function init() {
+  drawChart('chart1', DATA.hoja1);
+  drawChart('chart2', DATA.hoja2);
+  setupHover('chart1');
+  setupHover('chart2');
+}
+
+window.addEventListener('load', init);
+window.addEventListener('resize', () => {
+  drawChart('chart1', DATA.hoja1);
+  drawChart('chart2', DATA.hoja2);
+});
+</script>
+</body>
+</html>
